@@ -1,32 +1,104 @@
-# React + TypeScript + Vite
+# radar-web
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A live radar screen in the browser for a small scanner built from leftover parts: an HC-SR04 ultrasonic sensor on a 28BYJ-48 stepper motor, driven by an Arduino Uno. The board sends angle and distance over USB, and Chrome draws the sweep using the Web Serial API, so you don't need a desktop app or a backend.
 
-Currently, two official plugins are available:
+This repo is the web side of a blog series about opening an old mechatronics box and making things move again.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## The series
 
-## React Compiler
+| Part | Post | What it covers | Code |
+|---|---|---|---|
+| 1 | [I Opened My Old Mechatronics Box. Here Is the First Morning.](https://medium.com/@bilge.koosee/i-opened-my-old-mechatronics-box-here-is-the-first-morning-63007ec67236) | Blink, the HC-SR04, the stepper, and a sweep that prints `angle,distance` | Firmware (in the post) |
+| 2 | _coming soon_ | Mounting the sensor on the shaft, and drawing the radar in the browser | **this repo** |
+| 3 | _planned_ | ROS 2: publishing the same data as a `LaserScan` | |
+| 4 | _planned_ | A React dashboard for the robot over rosbridge | |
+| 5 | _planned_ | MPU-6050 orientation as a three.js model | |
+| 6 | _planned_ | Moving from the Uno to the STM32 | |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## What it does
 
-## Expanding the Oxlint configuration
+- **Connects to the board over USB** with the [Web Serial API](https://developer.mozilla.org/docs/Web/API/Web_Serial_API). You pick the port in the browser, and the baud rate is selectable.
+- **Draws a live sweep** on a canvas. Each angle shows free space in green up to the hit and the area behind the object in red. Old readings fade out.
+- **Filters untrustworthy readings.** The firmware sends `-1` when no echo comes back. The app also ignores anything outside the sensor's 2–400 cm range, such as the stray `1207.87 cm` from part 1.
+- **Simulation mode** produces fake data for a room with a wall, a box, and a drifting object, including occasional bad readings. Use it to try the UI without any hardware.
+- **Stores scans in a LaserScan-shaped buffer** (`angle_min`, `angle_increment`, `ranges` in metres), so the ROS 2 step can reuse it. You can copy the current scan as JSON.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Running it
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+You need Node 20+ and [pnpm](https://pnpm.io).
+
+```bash
+pnpm install
+pnpm dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open http://localhost:5173 in **Chrome or Edge**. Firefox and Safari don't support Web Serial, but simulation mode works in every browser.
+
+To connect to the board:
+
+1. Upload the sweep sketch from part 1 to the Uno.
+2. **Close the Arduino IDE Serial Monitor.** Only one program can hold the port at a time.
+3. Choose **USB Serial**, set the baud rate to match `Serial.begin(...)` in the sketch, and click **Karta bağlan**.
+4. Choose the `usbserial` / `usbmodem` port in the browser's picker.
+
+Web Serial only works in a secure context: `localhost`, or any HTTPS host such as Vercel or GitHub Pages.
+
+## Hardware
+
+| Part | Pins |
+|---|---|
+| HC-SR04 | VCC → 5V rail, GND → GND rail, Trig → D9, Echo → D10 |
+| ULN2003 driver (28BYJ-48) | IN1 → D4, IN2 → D5, IN3 → D6, IN4 → D7, + / − → rails |
+
+The Uno has one 5V pin, so both parts are powered from the breadboard's power rails. In code, the stepper pins are passed in the order `Stepper motor(2048, 4, 6, 5, 7)` (IN1, IN3, IN2, IN4). If you use the plain 4, 5, 6, 7 order, the motor buzzes but doesn't turn.
+
+## Serial format
+
+The board prints one line per reading:
+
+```
+angle,distance
+```
+
+- `angle` is in degrees, 0–180, in 5° steps. The sweep goes out and comes back.
+- `distance` is in centimetres. `-1` means no echo came back within 30 ms.
+
+```
+0,172.35
+5,171.90
+10,48.12
+15,-1
+```
+
+Lines that don't match this format, such as boot noise or a half line from connecting mid-stream, are skipped.
+
+## Project structure
+
+```
+src/
+  scan/
+    types.ts         Reading, ScanConfig, and the ScanSource interface
+    parser.ts        parseLine() and a LineSplitter stream for chunked serial data
+    scanBuffer.ts    latest reading per angle + toLaserScan()
+    serialSource.ts  Web Serial source
+    mockSource.ts    simulated room
+  components/
+    Radar.tsx        canvas renderer (requestAnimationFrame, no React re-renders per reading)
+  App.tsx            controls, stats, raw serial log
+```
+
+Every data source implements `ScanSource`, so rosbridge can be added later as a third source without touching the radar.
+
+## Scripts
+
+| Command | |
+|---|---|
+| `pnpm dev` | dev server |
+| `pnpm test` | parser and buffer tests (Vitest) |
+| `pnpm lint` | oxlint |
+| `pnpm build` | typecheck and production build |
+
+## Known limitations
+
+- In part 1 the sensor isn't mounted on the motor shaft yet, so the readings have the right shape but aren't a real scan. Fixing that is the first job of part 2.
+- The HC-SR04 has a wide beam (about 15°), so walls look smeared across several angles. That's how the sensor behaves, not a bug in the drawing.
