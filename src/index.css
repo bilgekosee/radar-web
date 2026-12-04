@@ -123,6 +123,75 @@ select {
   border-color: var(--danger);
   color: #fff;
 }
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn.rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.btn.rec.on {
+  border-color: var(--danger);
+  color: var(--danger);
+  font-variant-numeric: tabular-nums;
+}
+.btn.rec.on .rec-dot {
+  animation: blink 1s steps(2, start) infinite;
+}
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+.controls .check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: center;
+  margin-top: 16px;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+.check input {
+  accent-color: var(--accent);
+}
+
+.replay-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 0.85rem;
+}
+.replay-info .btn.small {
+  margin-top: 0;
+}
+.file-meta {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.file-meta strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.file-error {
+  color: var(--danger);
+}
+.replay-progress {
+  flex: 1 1 160px;
+  accent-color: var(--accent);
+  height: 8px;
+}
+
 .btn.small {
   font-size: 0.8rem;
   padding: 5px 10px;

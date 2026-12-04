@@ -21,6 +21,7 @@ This repo is the web side of a blog series about opening an old mechatronics box
 - **Draws a live sweep** on a canvas. Each angle shows free space in green up to the hit and the area behind the object in red. Old readings fade out.
 - **Filters untrustworthy readings.** The firmware sends `-1` when no echo comes back. The app also ignores anything outside the sensor's 2–400 cm range, such as the stray `1207.87 cm` from part 1.
 - **Simulation mode** produces fake data for a room with a wall, a box, and a drifting object, including occasional bad readings. Use it to try the UI without any hardware.
+- **Record and replay.** While the board or the simulation is running, **Record** saves the raw serial lines with their timing. **Stop & save** downloads them as a `.json` file. Choose **Recording** as the source to play a file back at 0.5×–4× speed, optionally on a loop. Replays go through the same parser as the live board, so you can share a real scan with someone who doesn't have the hardware.
 - **English and Turkish UI.** The app starts in the browser's language, and you can switch with the EN / TR toggle. The choice is remembered.
 - **Stores scans in a LaserScan-shaped buffer** (`angle_min`, `angle_increment`, `ranges` in metres), so the ROS 2 step can reuse it. You can copy the current scan as JSON.
 
@@ -73,6 +74,23 @@ angle,distance
 
 Lines that don't match this format, such as boot noise or a half line from connecting mid-stream, are skipped.
 
+## Recording format
+
+A recording is a JSON file that stores every raw line along with the time it arrived, in ms from the start of the recording:
+
+```json
+{
+  "format": "radar-web-recording",
+  "version": 1,
+  "createdAt": "2026-12-04T10:00:00.000Z",
+  "source": "serial",
+  "config": { "angleMinDeg": 0, "angleMaxDeg": 180, "angleStepDeg": 5, "rangeMinCm": 2, "rangeMaxCm": 400 },
+  "lines": [[0, "0,172.35"], [125, "5,171.90"], [250, "10,48.12"]]
+}
+```
+
+Raw lines are saved, not parsed readings, so any future fix to the parser also applies to old recordings.
+
 ## Project structure
 
 ```
@@ -83,6 +101,8 @@ src/
     scanBuffer.ts    latest reading per angle + toLaserScan()
     serialSource.ts  Web Serial source
     mockSource.ts    simulated room
+    recording.ts     recording format, Recorder, and file validation
+    replaySource.ts  plays a recording back with its original timing
   components/
     Radar.tsx        canvas renderer (requestAnimationFrame, no React re-renders per reading)
   App.tsx            controls, stats, raw serial log
