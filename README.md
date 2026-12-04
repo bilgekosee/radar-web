@@ -4,6 +4,8 @@ A live radar screen in the browser for a small scanner built from leftover parts
 
 This repo is the web side of a blog series about opening an old mechatronics box and making things move again.
 
+**Live demo: [radar-web-smoky.vercel.app](https://radar-web-smoky.vercel.app)**. Choose **Simulation** to try it without hardware. In Chrome or Edge you can connect your own board directly from the demo.
+
 ## The series
 
 | Part | Post | What it covers | Code |
