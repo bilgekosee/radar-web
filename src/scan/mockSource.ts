@@ -7,7 +7,7 @@ import type { ScanConfig, ScanSource, ScanSourceHandlers } from './types'
  * Arduino would, including the occasional -1 and a 1207 cm glitch.
  */
 export class MockSource implements ScanSource {
-  readonly label = 'Simülasyon'
+  readonly label = 'Simulation'
   private timer: ReturnType<typeof setInterval> | null = null
   private readonly config: ScanConfig
   private readonly stepMs: number

@@ -7,6 +7,8 @@ interface RadarProps {
   displayRangeCm: number
   /** How long a point stays visible after it was measured, in ms. */
   fadeMs: number
+  /** Accessible name for the canvas. */
+  label: string
 }
 
 const COLORS = {
@@ -22,7 +24,7 @@ const COLORS = {
  * Draws the sweep on a canvas every animation frame, reading straight from the
  * ScanBuffer. React only mounts it; new readings never cause a re-render.
  */
-export function Radar({ buffer, displayRangeCm, fadeMs }: RadarProps) {
+export function Radar({ buffer, displayRangeCm, fadeMs, label }: RadarProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const propsRef = useRef({ displayRangeCm, fadeMs })
   useEffect(() => {
@@ -114,7 +116,7 @@ export function Radar({ buffer, displayRangeCm, fadeMs }: RadarProps) {
     }
   }, [buffer])
 
-  return <canvas ref={canvasRef} className="radar-canvas" aria-label="Radar görüntüsü" role="img" />
+  return <canvas ref={canvasRef} className="radar-canvas" aria-label={label} role="img" />
 }
 
 function drawGrid(ctx: CanvasRenderingContext2D, cx: number, cy: number, R: number, rangeCm: number) {

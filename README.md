@@ -21,6 +21,7 @@ This repo is the web side of a blog series about opening an old mechatronics box
 - **Draws a live sweep** on a canvas. Each angle shows free space in green up to the hit and the area behind the object in red. Old readings fade out.
 - **Filters untrustworthy readings.** The firmware sends `-1` when no echo comes back. The app also ignores anything outside the sensor's 2–400 cm range, such as the stray `1207.87 cm` from part 1.
 - **Simulation mode** produces fake data for a room with a wall, a box, and a drifting object, including occasional bad readings. Use it to try the UI without any hardware.
+- **English and Turkish UI.** The app starts in the browser's language, and you can switch with the EN / TR toggle. The choice is remembered.
 - **Stores scans in a LaserScan-shaped buffer** (`angle_min`, `angle_increment`, `ranges` in metres), so the ROS 2 step can reuse it. You can copy the current scan as JSON.
 
 ## Running it
@@ -38,7 +39,7 @@ To connect to the board:
 
 1. Upload the sweep sketch from part 1 to the Uno.
 2. **Close the Arduino IDE Serial Monitor.** Only one program can hold the port at a time.
-3. Choose **USB Serial**, set the baud rate to match `Serial.begin(...)` in the sketch, and click **Karta bağlan**.
+3. Choose **USB Serial**, set the baud rate to match `Serial.begin(...)` in the sketch, and click **Connect to board**.
 4. Choose the `usbserial` / `usbmodem` port in the browser's picker.
 
 Web Serial only works in a secure context: `localhost`, or any HTTPS host such as Vercel or GitHub Pages.

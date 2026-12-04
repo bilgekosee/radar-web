@@ -1,5 +1,5 @@
 import { LineSplitter, parseLine } from './parser'
-import type { ScanConfig, ScanSource, ScanSourceHandlers } from './types'
+import type { ScanConfig, ScanSource, ScanSourceHandlers, SourceStatus } from './types'
 
 export const isWebSerialSupported = () => typeof navigator !== 'undefined' && 'serial' in navigator
 
@@ -23,7 +23,7 @@ export class SerialSource implements ScanSource {
 
   async start({ onReading, onStatus, onLine }: ScanSourceHandlers): Promise<void> {
     if (!isWebSerialSupported()) {
-      onStatus({ kind: 'error', message: 'Bu tarayıcı Web Serial desteklemiyor. Chrome veya Edge kullan.' })
+      onStatus({ kind: 'error', code: 'unsupported' })
       return
     }
 
@@ -40,7 +40,7 @@ export class SerialSource implements ScanSource {
     this.stopping = false
     const port = this.port
     navigator.serial.addEventListener('disconnect', this.onDisconnect)
-    this.disconnectHandler = () => onStatus({ kind: 'error', message: 'Kart çıkarıldı.' })
+    this.disconnectHandler = () => onStatus({ kind: 'error', code: 'unplugged' })
 
     const decoder = new TextDecoderStream()
     this.pipeDone = port.readable!.pipeTo(decoder.writable as WritableStream<Uint8Array>).catch(() => {})
@@ -88,13 +88,13 @@ export class SerialSource implements ScanSource {
   }
 }
 
-function errorStatus(err: unknown) {
+function errorStatus(err: unknown): SourceStatus {
   if (err instanceof DOMException && err.name === 'NotFoundError') {
-    return { kind: 'idle' } as const // user closed the picker
+    return { kind: 'idle' } // user closed the picker
   }
   if (err instanceof DOMException && err.name === 'InvalidStateError') {
-    return { kind: 'error', message: 'Port zaten açık. Arduino IDE Serial Monitor açıksa kapat.' } as const
+    return { kind: 'error', code: 'portBusy' }
   }
-  const message = err instanceof Error ? err.message : String(err)
-  return { kind: 'error', message } as const
+  const detail = err instanceof Error ? err.message : String(err)
+  return { kind: 'error', code: 'unknown', detail }
 }

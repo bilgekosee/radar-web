@@ -24,11 +24,14 @@ export const DEFAULT_SCAN_CONFIG: ScanConfig = {
   rangeMaxCm: 400,
 }
 
+/** Language-independent error codes; the UI turns them into text. */
+export type SourceErrorCode = 'unsupported' | 'portBusy' | 'unplugged' | 'unknown'
+
 export type SourceStatus =
   | { kind: 'idle' }
   | { kind: 'connecting' }
   | { kind: 'running' }
-  | { kind: 'error'; message: string }
+  | { kind: 'error'; code: SourceErrorCode; detail?: string }
 
 export interface ScanSourceHandlers {
   onReading: (reading: Reading) => void
