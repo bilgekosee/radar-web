@@ -10,7 +10,7 @@ This repo is the web side of a blog series about opening an old mechatronics box
 
 | Part | Post | What it covers | Code |
 |---|---|---|---|
-| 1 | [I Opened My Old Mechatronics Box. Here Is the First Morning.](https://medium.com/@bilge.koosee/i-opened-my-old-mechatronics-box-here-is-the-first-morning-63007ec67236) | Blink, the HC-SR04, the stepper, and a sweep that prints `angle,distance` | Firmware (in the post) |
+| 1 | [I Opened My Old Mechatronics Box. Here Is the First Morning.](https://medium.com/@bilge.koosee/i-opened-my-old-mechatronics-box-here-is-the-first-morning-63007ec67236) | Blink, the HC-SR04, the stepper, and a sweep that prints `angle,distance` | [`firmware/radar`](firmware/radar/radar.ino) |
 | 2 | _coming soon_ | Mounting the sensor on the shaft, and drawing the radar in the browser | **this repo** |
 | 3 | _planned_ | ROS 2: publishing the same data as a `LaserScan` | |
 | 4 | _planned_ | A React dashboard for the robot over rosbridge | |
@@ -40,7 +40,7 @@ Open http://localhost:5173 in **Chrome or Edge**. Firefox and Safari don't suppo
 
 To connect to the board:
 
-1. Upload the sweep sketch from part 1 to the Uno.
+1. Open [`firmware/radar/radar.ino`](firmware/radar/radar.ino) in the Arduino IDE and upload it to the Uno.
 2. **Close the Arduino IDE Serial Monitor.** Only one program can hold the port at a time.
 3. Choose **USB Serial**, set the baud rate to match `Serial.begin(...)` in the sketch, and click **Connect to board**.
 4. Choose the `usbserial` / `usbmodem` port in the browser's picker.
@@ -55,6 +55,18 @@ Web Serial only works in a secure context: `localhost`, or any HTTPS host such a
 | ULN2003 driver (28BYJ-48) | IN1 → D4, IN2 → D5, IN3 → D6, IN4 → D7, + / − → rails |
 
 The Uno has one 5V pin, so both parts are powered from the breadboard's power rails. In code, the stepper pins are passed in the order `Stepper motor(2048, 4, 6, 5, 7)` (IN1, IN3, IN2, IN4). If you use the plain 4, 5, 6, 7 order, the motor buzzes but doesn't turn.
+
+## Firmware
+
+[`firmware/radar/radar.ino`](firmware/radar/radar.ino) is the sketch from part 1. It only needs the built-in `Stepper` library.
+
+- Sweeps 0° → 180° → 0° in 5° steps. 2048 steps make one full turn, so 5° is about 28 steps.
+- After each move it waits 60 ms so the motor stops vibrating, then triggers the HC-SR04.
+- `pulseIn` has a 30 ms timeout. If no echo comes back, the sketch prints `-1` instead of a made-up distance.
+- The sketch keeps track of the current step and only moves the difference, because the stepper can't tell where it is.
+- Serial runs at 9600 baud, and the motor speed is 12 RPM. The 28BYJ-48 starts skipping steps above about 15 RPM.
+
+Variable and function names are in Turkish (`olcVeYaz` = measure and print, `aciyaGit` = go to angle) so they match the blog post.
 
 ## Serial format
 
@@ -96,6 +108,8 @@ Raw lines are saved, not parsed readings, so any future fix to the parser also a
 ## Project structure
 
 ```
+firmware/
+  radar/radar.ino    Arduino sketch: sweep, measure, print angle,distance
 src/
   scan/
     types.ts         Reading, ScanConfig, and the ScanSource interface
@@ -124,4 +138,5 @@ Every data source implements `ScanSource`, so rosbridge can be added later as a 
 ## Known limitations
 
 - In part 1 the sensor isn't mounted on the motor shaft yet, so the readings have the right shape but aren't a real scan. Fixing that is the first job of part 2.
+- **The angle can drift after reconnecting.** The Uno resets every time the serial port is opened, and the sketch assumes the motor is at 0° when it starts. If you disconnect mid-sweep (say at 90°) and connect again, the board treats 90° as 0° and the whole scan comes out rotated. For now, turn the shaft back to 0° by hand before connecting. A proper fix, homing to a limit switch at startup, is planned for part 2.
 - The HC-SR04 has a wide beam (about 15°), so walls look smeared across several angles. That's how the sensor behaves, not a bug in the drawing.
